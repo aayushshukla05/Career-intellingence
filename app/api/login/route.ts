@@ -7,7 +7,7 @@ export async function POST(request: Request) {
 
   if (email === "admin@test.com" && password === "123456") {
     const token = jwt.sign(
-      { email },
+     { userId: "1", email },
       process.env.JWT_SECRET as string,
       { expiresIn: "1h" }
     );

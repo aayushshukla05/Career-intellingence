@@ -12,28 +12,34 @@ export default function Dashboard() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [company, setCompany] = useState("");
   const [role, setRole] = useState("");
-  const [status, setStatus] = useState("Applied");
+  const [status, setStatus] = useState("applied");
   const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
 
-  // ✅ Fetch data on page load
+  const fetchApplications = async () => {
+    try {
+      const res = await fetch(
+        `/api/applications?status=${statusFilter}&search=${search}`
+      );
+      const data = await res.json();
+
+if (Array.isArray(data)) {
+  setApplications(data);
+} else {
+  setApplications([]);
+}
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
-    const fetchApps = async () => {
-      try {
-        const res = await fetch("/api/applications");
-        const data = await res.json();
-        setApplications(data);
-      } catch (err) {
-        console.error("Error fetching applications:", err);
-      }
-    };
+    fetchApplications();
+  }, [statusFilter, search]);
 
-    fetchApps();
-  }, []);
-
-  // ✅ Add new application
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-
     try {
       setLoading(true);
 
@@ -42,28 +48,21 @@ export default function Dashboard() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          company,
-          role,
-          status,
-        }),
+        body: JSON.stringify({ company, role, status }),
       });
 
       setCompany("");
       setRole("");
       setStatus("Applied");
 
-      const res = await fetch("/api/applications");
-      const data = await res.json();
-      setApplications(data);
+      await fetchApplications();
     } catch (err) {
-      console.error("Error adding application:", err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   }
 
-  // ✅ Update status
   async function handleStatusChange(id: string, newStatus: string) {
     try {
       await fetch("/api/applications", {
@@ -71,21 +70,15 @@ export default function Dashboard() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          id,
-          status: newStatus,
-        }),
+        body: JSON.stringify({ id, status: newStatus }),
       });
 
-      const res = await fetch("/api/applications");
-      const data = await res.json();
-      setApplications(data);
+      await fetchApplications();
     } catch (err) {
-      console.error("Error updating status:", err);
+      console.error(err);
     }
   }
 
-  // ✅ Delete application
   async function handleDelete(id: string) {
     try {
       await fetch("/api/applications", {
@@ -96,11 +89,9 @@ export default function Dashboard() {
         body: JSON.stringify({ id }),
       });
 
-      const res = await fetch("/api/applications");
-      const data = await res.json();
-      setApplications(data);
+      await fetchApplications();
     } catch (err) {
-      console.error("Error deleting:", err);
+      console.error(err);
     }
   }
 
@@ -108,7 +99,27 @@ export default function Dashboard() {
     <main className="p-8 text-white">
       <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
 
-      {/* Form */}
+      <div className="mb-4 flex gap-4">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="p-2 text-black"
+        >
+          <option value="">All</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+        </select>
+
+        <input
+          type="text"
+          placeholder="Search company or role..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="p-2 text-black"
+        />
+      </div>
+
       <form onSubmit={handleAdd} className="mb-6 space-y-3">
         <input
           placeholder="Company"
@@ -129,9 +140,9 @@ export default function Dashboard() {
           onChange={(e) => setStatus(e.target.value)}
           className="p-2 text-black"
         >
-          <option>Applied</option>
-          <option>Interview</option>
-          <option>Offer</option>
+          <option value="applied">Applied</option>
+<option value="interview">Interview</option>
+<option value="offer">Offer</option>
         </select>
 
         <button
@@ -142,9 +153,9 @@ export default function Dashboard() {
         </button>
       </form>
 
-      {/* List */}
       <div className="space-y-2">
-        {applications.map((app) => (
+        {Array.isArray(applications) &&
+  applications.map((app) => (
           <div
             key={app.id}
             className="bg-gray-800 p-3 rounded flex justify-between items-center"
@@ -159,9 +170,9 @@ export default function Dashboard() {
               }
               className="text-black p-1 rounded"
             >
-              <option>Applied</option>
-              <option>Interview</option>
-              <option>Offer</option>
+              <option value="applied">Applied</option>
+<option value="interview">Interview</option>
+<option value="offer">Offer</option>
             </select>
 
             <button
